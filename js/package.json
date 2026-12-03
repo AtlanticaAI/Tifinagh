@@ -1,0 +1,41 @@
+{
+  "name": "@atlantica/tifinagh",
+  "version": "0.1.0",
+  "description": "Deterministic 3-script Moroccan Tamazight converter: IRCAM Neo-Tifinagh, Latin, and Arabic",
+  "type": "module",
+  "main": "./src/index.mjs",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.mjs"
+    }
+  },
+  "files": [
+    "src/"
+  ],
+  "scripts": {
+    "test": "node --test test/converter.test.mjs"
+  },
+  "keywords": [
+    "tamazight",
+    "tifinagh",
+    "amazigh",
+    "morocco",
+    "ircam",
+    "tachelhit",
+    "tarifit",
+    "transliteration"
+  ],
+  "author": "Atlantica Team <contact@atlantica.ma>",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AtlanticaAI/atlantica-tifinagh.git",
+    "directory": "js"
+  },
+  "homepage": "https://atlantica.ma",
+  "engines": {
+    "node": ">=18"
+  }
+}
