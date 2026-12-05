@@ -1,5 +1,5 @@
 /**
- * @atlantica/tifinagh — Deterministic 3-script Moroccan Tamazight converter.
+ * @atlantica/tifinagh: Deterministic 3-script Moroccan Tamazight converter.
  * Supports IRCAM Neo-Tifinagh, everyday Moroccan Latin, and Moroccan Arabic script.
  * Zero runtime dependencies; works in Node.js, Cloudflare Workers, Deno, Bun, and browsers.
  */
