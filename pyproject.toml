@@ -26,8 +26,8 @@ dependencies = []
 
 [project.urls]
 Homepage = "https://atlantica.ma"
-Repository = "https://github.com/AtlanticaAI/atlantica-tifinagh"
-Issues = "https://github.com/AtlanticaAI/atlantica-tifinagh/issues"
+Repository = "https://github.com/AtlanticaAI/Tifinagh"
+Issues = "https://github.com/AtlanticaAI/Tifinagh/issues"
 
 [project.scripts]
 atlantica-tifinagh = "atlantica_tifinagh.cli:main"

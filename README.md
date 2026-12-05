@@ -35,8 +35,8 @@ Large language models and multilingual tokenizers routinely split Tifinagh code 
 ## Python usage (zero dependencies, Python 3.10+)
 
 ```bash
-git clone https://github.com/AtlanticaAI/atlantica-tifinagh.git
-cd atlantica-tifinagh
+git clone https://github.com/AtlanticaAI/Tifinagh.git
+cd Tifinagh
 pip install -e .
 ```
 
@@ -107,9 +107,9 @@ cd js && npm test
 
 ## Related open-source tools by Atlantica
 
-- [`AtlanticaAI/atlantica-amb`](https://github.com/AtlanticaAI/atlantica-amb) — Atlantica Moroccan Benchmark (AMB): zero-dependency evaluation harness & Darija/Tamazight benchmark suite.
-- [Atlantica Platform & API](https://atlantica.ma) — Sovereign Moroccan chat & speech API (Darija, Tamazight, Arabic, French) with Zero Data Retention.
+- [`AtlanticaAI/AMB`](https://github.com/AtlanticaAI/AMB): Atlantica Moroccan Benchmark (AMB), a zero-dependency evaluation harness & Darija/Tamazight benchmark suite.
+- [Atlantica Platform & API](https://atlantica.ma): Sovereign Moroccan chat & speech API (Darija, Tamazight, Arabic, French) with Zero Data Retention.
 
 ## License
 
-Apache License 2.0 — Copyright 2026 Atlantica.
+Apache License 2.0. Copyright 2026 Atlantica.
