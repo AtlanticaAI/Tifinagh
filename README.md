@@ -16,7 +16,7 @@ Built and maintained by the [Atlantica Team](https://atlantica.ma) · Licensed u
 
 Large language models and multilingual tokenizers routinely split Tifinagh code points into multi-byte fragments, misspell digraphs (`gh`, `kh`, `ch`), or hallucinate schwa `ⴻ` characters.
 
-**`atlantica-tifinagh`** powers both the **Atlantica 1.0** Tifinagh reader layer (`annotate_tifinagh`) and **Atlantica ASRT**'s 3-script Tamazight speech output (`latin`, `tifinagh`, `arabic`) with zero runtime dependencies and sub-millisecond latency.
+**`atlantica-tifinagh`** powers both the **Atlantica 1.0** Tifinagh reader layer (`annotate_tifinagh`) and **Atlantica ASR**'s 3-script Tamazight speech output (`latin`, `tifinagh`, `arabic`) with zero runtime dependencies and sub-millisecond latency.
 
 ### Orthographic rules
 

@@ -17,6 +17,7 @@ from .converter import (
 )
 from .tables import (
     ARABIC_TO_LATIN,
+    ARABIZI_TO_ARABIC,
     LATIN_DIGRAPHS_TO_ARABIC,
     LATIN_DIGRAPHS_TO_TIFINAGH,
     LATIN_TO_ARABIC,
@@ -29,6 +30,7 @@ __version__ = "0.1.0"
 
 __all__ = [
     "ARABIC_TO_LATIN",
+    "ARABIZI_TO_ARABIC",
     "LATIN_DIGRAPHS_TO_ARABIC",
     "LATIN_DIGRAPHS_TO_TIFINAGH",
     "LATIN_TO_ARABIC",
