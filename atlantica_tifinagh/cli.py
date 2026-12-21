@@ -41,7 +41,12 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
-    text = args.text if args.text is not None else sys.stdin.read().strip()
+    if args.text is not None:
+        text = args.text
+    elif sys.stdin.isatty():
+        parser.error("Provide input text as an argument or via stdin.")
+    else:
+        text = sys.stdin.read().strip()
     if not text:
         parser.error("Provide input text as an argument or via stdin.")
 

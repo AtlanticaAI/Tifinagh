@@ -10,7 +10,6 @@ ARABIC_RANGE = (0x0600, 0x06FF)
 TIFINAGH_RE = re.compile(r"[\u2D30-\u2D7F]")
 ARABIC_RE = re.compile(r"[\u0600-\u06FF]")
 LATIN_RE = re.compile(r"[A-Za-z]")
-TIFINAGH_RUN_RE = re.compile(r"[ⴰ-⵿]+(?:\s+[ⴰ-⵿]+)*")
 ARABIC_DIACRITICS_RE = re.compile(r"[\u064B-\u065F\u0670\u0640]")
 
 # Canonical IRCAM Neo-Tifinagh <-> Latin inventory.
@@ -22,7 +21,7 @@ LATIN_TO_TIFINAGH: dict[str, str] = {
     "ṣ": "ⵚ", "t": "ⵜ", "ṭ": "ⵟ", "u": "ⵓ", "v": "ⵠ", "w": "ⵡ",
     "x": "ⵅ", "y": "ⵢ", "z": "ⵣ", "ẓ": "ⵥ", "ɛ": "ⵄ", "ʕ": "ⵄ",
     "ɣ": "ⵖ", "ʷ": "ⵯ", "ṯ": "ⵜ", "ḏ": "ⴷ", "č": "ⵛ", "š": "ⵛ",
-    "ž": "ⵣ",
+    "ž": "ⵊ",
 }
 
 TIFINAGH_TO_LATIN: dict[str, str] = {
@@ -34,6 +33,9 @@ TIFINAGH_TO_LATIN: dict[str, str] = {
     "ⵥ": "ẓ", "ⵄ": "ɛ", "ⵖ": "ɣ", "ⵯ": "ʷ", "ⵠ": "v",
 }
 
+_IRCAM_TIFINAGH_CLASS = re.escape("".join(TIFINAGH_TO_LATIN.keys()))
+TIFINAGH_RUN_RE = re.compile(rf"[{_IRCAM_TIFINAGH_CLASS}]+(?:\s+[{_IRCAM_TIFINAGH_CLASS}]+)*")
+
 # Longest Latin digraphs matched before single letters when writing Tifinagh.
 LATIN_DIGRAPHS_TO_TIFINAGH: dict[str, str] = {
     "gh": "ⵖ",
@@ -44,6 +46,7 @@ LATIN_DIGRAPHS_TO_TIFINAGH: dict[str, str] = {
 # Variant Latin characters folded before conversion (e.g. ASR / academic transcriptions).
 LATIN_VARIANT_FOLD = str.maketrans(
     {
+        "Ɣ": "ɣ",
         "ġ": "ɣ",
         "Ġ": "ɣ",
         "ḫ": "x",
@@ -84,7 +87,14 @@ LATIN_TO_ARABIC: dict[str, str] = {
     "r": "ر", "ṛ": "ر", "s": "س", "ṣ": "ص", "t": "ت", "ṭ": "ط",
     "ṯ": "ت", "u": "و", "v": "ڤ", "w": "و", "x": "خ", "y": "ي",
     "z": "ز", "ẓ": "ز", "ž": "ج", "ɛ": "ع", "ʕ": "ع", "ɣ": "غ",
-    "ʷ": "و", "3": "ع", "7": "ح", "9": "ق",
+    "ʷ": "و",
+}
+
+# Optional Arabizi digit transliteration (only applied when arabizi=True).
+ARABIZI_TO_ARABIC: dict[str, str] = {
+    "3": "ع",
+    "7": "ح",
+    "9": "ق",
 }
 
 ARABIC_TO_LATIN: dict[str, str] = {

@@ -1,9 +1,12 @@
 import io
 import json
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
+from unittest.mock import patch
 
 from atlantica_tifinagh import (
+    LATIN_TO_ARABIC,
+    LATIN_TO_TIFINAGH,
     all_scripts,
     annotate_tifinagh,
     canonical_latin,
@@ -43,16 +46,60 @@ class TifinaghConverterTests(unittest.TestCase):
         self.assertEqual(to_arabic("ul"), "أول")
         self.assertEqual(to_arabic("aghrum"), "أغروم")
 
+    def test_to_arabic_digits_and_optional_arabizi(self):
+        for digit in ("3", "7", "9"):
+            self.assertNotIn(digit, LATIN_TO_ARABIC)
+        self.assertEqual(to_arabic("2023"), "2023")
+        self.assertEqual(to_arabic("1997"), "1997")
+        self.assertEqual(to_arabic("azul 2023"), "أزول 2023")
+        self.assertEqual(to_arabic("3afak", arabizi=True), "عافاك")
+        self.assertEqual(to_arabic("7med", arabizi=True), "حمد")
+        self.assertEqual(to_arabic("9dim", arabizi=True), "قديم")
+        self.assertEqual(convert("3afak", "arabic", arabizi=True), "عافاك")
+
+    def test_to_arabic_leading_punctuation_and_initial_a(self):
+        self.assertEqual(to_arabic("(aman)"), "(أمان)")
+        self.assertEqual(to_arabic('"imazighen"'), '"إيمازيغن"')
+        self.assertEqual(to_arabic("(ul!)"), "(أول!)")
+        self.assertEqual(to_arabic("(a)"), "(أ)")
+        self.assertEqual(to_arabic("(i)"), "(إ)")
+        self.assertEqual(to_arabic("..."), "...")
+        # Standalone 'a' emits أ, double 'aa' emits آ without extra ا
+        self.assertEqual(to_arabic("a"), "أ")
+        self.assertEqual(to_arabic("aa"), "آ")
+        self.assertEqual(to_arabic("aaman"), "آمان")
+        self.assertEqual(to_arabic("(aaman)"), "(آمان)")
+
     def test_arabic_to_latin_and_tifinagh(self):
         self.assertEqual(to_latin("أزول"), "azul")
         self.assertEqual(to_tifinagh("أمان"), "ⴰⵎⴰⵏ")
         self.assertEqual(to_tifinagh("أغروم"), "ⴰⵖⵔⵓⵎ")
 
-    def test_asr_variant_folding(self):
+    def test_mixed_arabic_and_tifinagh_conversion(self):
+        self.assertEqual(to_latin("ⴰⵣⵓⵍ أمان"), "azul aman")
+        self.assertEqual(to_tifinagh("ⴰⵣⵓⵍ أمان"), "ⴰⵣⵓⵍ ⴰⵎⴰⵏ")
+        self.assertEqual(to_arabic("ⴰⵣⵓⵍ أمان"), "أزول أمان")
+        self.assertEqual(to_latin("ⴰⵣⵓⵍ أمان Ɣer"), "azul aman gher")
+        self.assertEqual(to_tifinagh("ⴰⵣⵓⵍ أمان Ɣer"), "ⴰⵣⵓⵍ ⴰⵎⴰⵏ ⵖⵔ")
+
+    def test_asr_variant_folding_and_z_caron_and_upper_gamma(self):
         # Folds omniASR / academic glyphs cleanly before conversion
         self.assertEqual(to_latin("tamaziġt"), "tamazight")
         self.assertEqual(to_tifinagh("tamaziġt"), "ⵜⴰⵎⴰⵣⵉⵖⵜ")
         self.assertEqual(to_tifinagh("εafak"), "ⵄⴰⴼⴰⴽ")
+        # ž consistently maps to j / ⵊ / ج everywhere
+        self.assertEqual(LATIN_TO_TIFINAGH["ž"], "ⵊ")
+        self.assertEqual(to_latin("aždir"), "ajdir")
+        self.assertEqual(to_latin("Ž"), "j")
+        self.assertEqual(to_tifinagh("aždir"), "ⴰⵊⴷⵉⵔ")
+        self.assertEqual(to_tifinagh("aždir 🚀"), "ⴰⵊⴷⵉⵔ 🚀")
+        self.assertEqual(canonical_latin("aždir"), "ajdir")
+        self.assertEqual(to_arabic("aždir"), "أجدير")
+        # Uppercase Ɣ (U+0194) handled in to_latin and downstream conversions
+        self.assertEqual(to_latin("Ɣer"), "gher")
+        self.assertEqual(to_tifinagh("Ɣer"), "ⵖⵔ")
+        self.assertEqual(to_arabic("Ɣer"), "غر")
+        self.assertEqual(canonical_latin("Ɣer"), "ghr")
 
     def test_all_scripts_and_detection(self):
         self.assertEqual(detect_script("ⴰⵣⵓⵍ"), "tifinagh")
@@ -63,17 +110,24 @@ class TifinaghConverterTests(unittest.TestCase):
         out = all_scripts("azul fellawen, manik a tgit?")
         self.assertEqual(out["latin"], "azul fellawen, manik a tgit?")
         self.assertEqual(out["tifinagh"], "ⴰⵣⵓⵍ ⴼⵍⵍⴰⵡⵏ, ⵎⴰⵏⵉⴽ ⴰ ⵜⴳⵉⵜ?")
-        self.assertEqual(out["arabic"], "أزول فلاون, مانيك آ تگيت?")
+        self.assertEqual(out["arabic"], "أزول فلاون, مانيك أ تگيت?")
 
     def test_annotate_tifinagh_for_llm_preprocessing(self):
         prompt = "What does ⴰⵖⵔⵓⵎ mean in English?"
         self.assertEqual(annotate_tifinagh(prompt), "What does ⴰⵖⵔⵓⵎ [aghrum] mean in English?")
+        # Extended Tifinagh / separator characters should not suppress annotation of IRCAM spans
+        self.assertEqual(annotate_tifinagh("ⴰⵣⵓⵍ⵰ ⴰⵎⴰⵏ"), "ⴰⵣⵓⵍ [azul]⵰ ⴰⵎⴰⵏ [aman]")
+        self.assertEqual(annotate_tifinagh("ⴰⵣⵓⵍ ⵦ ⴰⵎⴰⵏ"), "ⴰⵣⵓⵍ [azul] ⵦ ⴰⵎⴰⵏ [aman]")
 
     def test_strict_and_ratios_and_canonical(self):
         self.assertIsNone(latin_to_tifinagh_strict("azul مرحبا"))
         self.assertEqual(canonical_latin("Azol Ɣer"), "azul ghr")
         t, l, a = script_ratios("ⴰⵣⵓⵍ")
         self.assertEqual((t, l, a), (1.0, 0.0, 0.0))
+        # Non-ASCII extended Latin letters must count toward Latin ratio
+        self.assertEqual(script_ratios("tamaziɣt"), (0.0, 1.0, 0.0))
+        self.assertEqual(script_ratios("ḍṛṣṭẓḥɛɣǧƔ"), (0.0, 1.0, 0.0))
+        self.assertEqual(script_ratios("ⴰⵣⵓⵍ ḍṛṣṭ"), (0.5, 0.5, 0.0))
 
     def test_convert_validation(self):
         self.assertEqual(convert("azul", "tifinagh"), "ⴰⵣⵓⵍ")
@@ -91,6 +145,28 @@ class TifinaghConverterTests(unittest.TestCase):
         self.assertEqual(payload["detected_script"], "latin")
         self.assertEqual(payload["tifinagh"], "ⴰⵣⵓⵍ ⴼⵍⵍⴰⵡⵏ")
         self.assertEqual(payload["arabic"], "أزول فلاون")
+
+    def test_cli_tty_exits_without_hanging(self):
+        class FakeTTY:
+            def isatty(self) -> bool:
+                return True
+
+            def read(self) -> str:
+                raise AssertionError("CLI should not block reading an interactive TTY")
+
+        err = io.StringIO()
+        with patch("atlantica_tifinagh.cli.sys.stdin", FakeTTY()), redirect_stderr(err):
+            with self.assertRaises(SystemExit) as ctx:
+                cli_main([])
+        self.assertNotEqual(ctx.exception.code, 0)
+        self.assertIn("usage:", err.getvalue())
+
+    def test_cli_piped_stdin(self):
+        buf = io.StringIO()
+        with patch("atlantica_tifinagh.cli.sys.stdin", io.StringIO("ⵜⴰⵎⴰⵣⵉⵖⵜ\n")), redirect_stdout(buf):
+            code = cli_main(["--to", "latin"])
+        self.assertEqual(code, 0)
+        self.assertEqual(buf.getvalue().strip(), "tamazight")
 
 
 if __name__ == "__main__":

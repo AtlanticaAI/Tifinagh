@@ -10,6 +10,7 @@ from .tables import (
     ARABIC_RANGE,
     ARABIC_RE,
     ARABIC_TO_LATIN,
+    ARABIZI_TO_ARABIC,
     LATIN_DIGRAPHS_TO_ARABIC,
     LATIN_DIGRAPHS_TO_TIFINAGH,
     LATIN_TO_ARABIC,
@@ -21,6 +22,31 @@ from .tables import (
     TIFINAGH_RUN_RE,
     TIFINAGH_TO_LATIN,
 )
+
+_EDGE_PUNCTUATION: frozenset[str] = frozenset(ch for ch in PUNCTUATION if not ("0" <= ch <= "9"))
+
+
+def _is_latin_letter(ch: str) -> bool:
+    """Return True if ch is an ASCII or extended Latin letter used in Tamazight orthography."""
+    if not ch.isalpha():
+        return False
+    if ch.isascii():
+        return True
+    return "LATIN" in unicodedata.name(ch, "") or ch in ("ʷ", "ε", "Ε")
+
+
+def _has_latin_letter(text: str) -> bool:
+    return any(_is_latin_letter(ch) for ch in text)
+
+
+def _split_edge_punctuation(word: str) -> tuple[str, str, str]:
+    start = 0
+    end = len(word)
+    while start < end and word[start] in _EDGE_PUNCTUATION:
+        start += 1
+    while end > start and word[end - 1] in _EDGE_PUNCTUATION:
+        end -= 1
+    return word[:start], word[start:end], word[end:]
 
 
 def is_tifinagh(text: str) -> bool:
@@ -39,17 +65,18 @@ def detect_script(text: str) -> str:
 
 def script_ratios(text: str) -> tuple[float, float, float]:
     """Return (tifinagh, latin, arabic) character ratios over alphabetic tokens."""
+    normalized = unicodedata.normalize("NFC", text)
     letters = [
         ch
-        for ch in text
+        for ch in normalized
         if ch.isalpha()
         or TIFINAGH_RANGE[0] <= ord(ch) <= TIFINAGH_RANGE[1]
         or ARABIC_RANGE[0] <= ord(ch) <= ARABIC_RANGE[1]
     ]
     total = max(1, len(letters))
-    tifinagh = sum(1 for ch in text if TIFINAGH_RANGE[0] <= ord(ch) <= TIFINAGH_RANGE[1])
-    latin = sum(1 for ch in text if ch.isascii() and ch.isalpha())
-    arabic = sum(1 for ch in text if ARABIC_RANGE[0] <= ord(ch) <= ARABIC_RANGE[1])
+    tifinagh = sum(1 for ch in normalized if TIFINAGH_RANGE[0] <= ord(ch) <= TIFINAGH_RANGE[1])
+    latin = sum(1 for ch in normalized if _is_latin_letter(ch))
+    arabic = sum(1 for ch in normalized if ARABIC_RANGE[0] <= ord(ch) <= ARABIC_RANGE[1])
     return tifinagh / total, latin / total, arabic / total
 
 
@@ -94,14 +121,14 @@ def latin_to_tifinagh_strict(text: str, drop_schwa: bool = True) -> str | None:
 
 def canonical_latin(text: str, drop_schwa: bool = True) -> str:
     """Canonical Latin normalization for deterministic writer round-trip comparisons."""
-    normalized = unicodedata.normalize("NFC", text).lower()
+    normalized = unicodedata.normalize("NFC", text).translate(LATIN_VARIANT_FOLD).lower()
     if drop_schwa:
         normalized = normalized.replace("e", "")
     return (
         normalized.replace("o", "u")
         .replace("č", "c")
         .replace("š", "c")
-        .replace("ž", "z")
+        .replace("ž", "j")
         .replace("ʕ", "ɛ")
         .replace("ğ", "ǧ")
         .replace("ṯ", "t")
@@ -125,12 +152,12 @@ def to_latin(text: str) -> str:
         strict = tifinagh_to_latin_strict(normalized, use_gh=True)
         if strict is not None:
             return strict
-        return "".join(
+        normalized = "".join(
             ("gh" if ch == "ⵖ" else TIFINAGH_TO_LATIN[ch]) if ch in TIFINAGH_TO_LATIN else ch
             for ch in normalized
         )
     if ARABIC_RE.search(normalized):
-        return arabic_to_latin(normalized)
+        normalized = arabic_to_latin(normalized)
     return normalized.translate(LATIN_VARIANT_FOLD).replace("ɣ", "gh")
 
 
@@ -139,7 +166,7 @@ def to_tifinagh(text: str, drop_schwa: bool = True) -> str:
     normalized = unicodedata.normalize("NFC", text).strip()
     if not normalized:
         return ""
-    if is_tifinagh(normalized) and not re.search(r"[A-Za-z\u0600-\u06FF]", normalized):
+    if is_tifinagh(normalized) and not ARABIC_RE.search(normalized) and not _has_latin_letter(normalized):
         return normalized
     latin = to_latin(normalized)
     strict = latin_to_tifinagh_strict(latin, drop_schwa=drop_schwa)
@@ -163,10 +190,14 @@ def to_tifinagh(text: str, drop_schwa: bool = True) -> str:
     return "".join(out)
 
 
-def _latin_word_to_arabic(word: str) -> str:
-    w = unicodedata.normalize("NFC", word).lower()
-    if not w:
+def _latin_word_to_arabic(word: str, *, arabizi: bool = False) -> str:
+    normalized = unicodedata.normalize("NFC", word)
+    if not normalized:
         return ""
+    prefix, core, suffix = _split_edge_punctuation(normalized)
+    if not core:
+        return normalized
+    w = core.lower()
     out: list[str] = []
     i = 0
     while i < len(w):
@@ -186,35 +217,42 @@ def _latin_word_to_arabic(word: str) -> str:
             i += 1
             continue
         if i == 0 and ch == "a":
-            out.append("أ" if len(w) > 1 and w[1] != "a" else "آ")
-            i += 1
+            if len(w) > 1 and w[1] == "a":
+                out.append("آ")
+                i += 2
+            else:
+                out.append("أ")
+                i += 1
             continue
-        mapped = LATIN_TO_ARABIC.get(ch, ch)
+        if arabizi and ch in ARABIZI_TO_ARABIC:
+            mapped = ARABIZI_TO_ARABIC[ch]
+        else:
+            mapped = LATIN_TO_ARABIC.get(ch, ch)
         # Arabic script represents gemination via shadda (usually unwritten), not doubled consonant letters.
         if mapped and out and out[-1] == mapped and mapped not in ("ا", "و", "ي") and "\u0600" <= mapped <= "\u06FF":
             i += 1
             continue
         out.append(mapped)
         i += 1
-    return "".join(out)
+    return prefix + "".join(out) + suffix
 
 
-def to_arabic(text: str) -> str:
+def to_arabic(text: str, *, arabizi: bool = False) -> str:
     """Convert Latin, Tifinagh, or Arabic Tamazight into Moroccan Arabic script."""
     normalized = unicodedata.normalize("NFC", text).strip()
     if not normalized:
         return ""
-    if ARABIC_RE.search(normalized) and not is_tifinagh(normalized) and not re.search(r"[A-Za-z]", normalized):
+    if ARABIC_RE.search(normalized) and not is_tifinagh(normalized) and not _has_latin_letter(normalized):
         return normalized
     latin = to_latin(normalized)
     parts = re.split(r"(\s+)", latin)
     return "".join(
-        part if (not part or part.isspace()) else _latin_word_to_arabic(part)
+        part if (not part or part.isspace()) else _latin_word_to_arabic(part, arabizi=arabizi)
         for part in parts
     )
 
 
-def convert(text: str, script: str = "tifinagh", *, drop_schwa: bool = True) -> str:
+def convert(text: str, script: str = "tifinagh", *, drop_schwa: bool = True, arabizi: bool = False) -> str:
     """Convert Tamazight text into the requested script ('tifinagh' | 'latin' | 'arabic')."""
     target = (script or "tifinagh").strip().lower()
     if target == "tifinagh":
@@ -222,16 +260,16 @@ def convert(text: str, script: str = "tifinagh", *, drop_schwa: bool = True) -> 
     if target == "latin":
         return to_latin(text)
     if target == "arabic":
-        return to_arabic(text)
+        return to_arabic(text, arabizi=arabizi)
     raise ValueError(f"Unsupported Tamazight script: {script!r} (expected tifinagh|latin|arabic)")
 
 
-def all_scripts(text: str, *, drop_schwa: bool = True) -> dict[str, str]:
+def all_scripts(text: str, *, drop_schwa: bool = True, arabizi: bool = False) -> dict[str, str]:
     """Return all three Moroccan Tamazight scripts for a given input string."""
     return {
         "latin": to_latin(text),
         "tifinagh": to_tifinagh(text, drop_schwa=drop_schwa),
-        "arabic": to_arabic(text),
+        "arabic": to_arabic(text, arabizi=arabizi),
     }
 
 
