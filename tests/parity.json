@@ -14,5 +14,7 @@
   {"input": "\ufeffazul\u0085aman\u001f", "latin": "azul\u0085aman\u001f", "tifinagh": "ⴰⵣⵓⵍ\u0085ⴰⵎⴰⵏ\u001f", "arabic": "أزول\u0085امان\u001f", "arabizi": "أزول\u0085امان\u001f", "schwa": "ⴰⵣⵓⵍ\u0085ⴰⵎⴰⵏ\u001f", "annotated": "\ufeffazul\u0085aman\u001f", "ratios": [0.0, 1.0, 0.0]},
   {"input": "ⴰⵎⴰⵏ\u00a0ⴰⵖⵔⵓⵎ", "latin": "aman\u00a0aghrum", "tifinagh": "ⴰⵎⴰⵏ\u00a0ⴰⵖⵔⵓⵎ", "arabic": "أمان\u00a0أغروم", "arabizi": "أمان\u00a0أغروم", "schwa": "ⴰⵎⴰⵏ\u00a0ⴰⵖⵔⵓⵎ", "annotated": "ⴰⵎⴰⵏ\u00a0ⴰⵖⵔⵓⵎ", "ratios": [1.0, 0.0, 0.0]},
   {"input": "تَگيت", "latin": "tgit", "tifinagh": "ⵜⴳⵉⵜ", "arabic": "تَگيت", "arabizi": "تَگيت", "schwa": "ⵜⴳⵉⵜ", "annotated": "تَگيت", "ratios": [0.0, 0.0, 1.0]},
-  {"input": "İzem é", "latin": "İzem é", "tifinagh": "ⵉ̇ⵣⵎ é", "arabic": "إي̇زم é", "arabizi": "إي̇زم é", "schwa": "ⵉ̇ⵣⴻⵎ é", "annotated": "İzem é", "ratios": [0.0, 1.0, 0.0]}
+  {"input": "İzem é", "latin": "İzem é", "tifinagh": "ⵉ̇ⵣⵎ é", "arabic": "إي̇زم é", "arabizi": "إي̇زم é", "schwa": "ⵉ̇ⵣⴻⵎ é", "annotated": "İzem é", "ratios": [0.0, 1.0, 0.0]},
+  {"input": "l-išhar", "latin": "l-išhar", "tifinagh": "ⵍ-ⵉⵛⵀⴰⵔ", "arabic": "ل-يشهار", "arabizi": "ل-يشهار", "schwa": "ⵍ-ⵉⵛⵀⴰⵔ", "annotated": "l-išhar", "ratios": [0.0, 1.0, 0.0]},
+  {"input": "Šhar", "latin": "Šhar", "tifinagh": "ⵛⵀⴰⵔ", "arabic": "شهار", "arabizi": "شهار", "schwa": "ⵛⵀⴰⵔ", "annotated": "Šhar", "ratios": [0.0, 1.0, 0.0]}
 ]

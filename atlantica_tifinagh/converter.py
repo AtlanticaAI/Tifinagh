@@ -27,6 +27,11 @@ from .tables import (
 _EDGE_PUNCTUATION: frozenset[str] = frozenset(ch for ch in PUNCTUATION if not ("0" <= ch <= "9"))
 
 
+def _fold_variants(text: str) -> str:
+    """Fold spelling variants. ``š`` becomes ``c``, except before ``h``: ``ch`` would read as one sound."""
+    return re.sub("[šŠ](?![hH])", "c", text).translate(LATIN_VARIANT_FOLD)
+
+
 def _is_latin_letter(ch: str) -> bool:
     """Return True if ch is an ASCII or extended Latin letter used in Tamazight orthography."""
     if not ch.isalpha():
@@ -97,7 +102,7 @@ def tifinagh_to_latin_strict(text: str, use_gh: bool = False) -> str | None:
 
 def latin_to_tifinagh_strict(text: str, drop_schwa: bool = True) -> str | None:
     """Deterministically write Latin Tamazight as IRCAM Neo-Tifinagh; return None on unmapped chars."""
-    normalized = unicodedata.normalize("NFC", text).translate(LATIN_VARIANT_FOLD).lower()
+    normalized = _fold_variants(unicodedata.normalize("NFC", text)).lower()
     out: list[str] = []
     i = 0
     while i < len(normalized):
@@ -122,7 +127,7 @@ def latin_to_tifinagh_strict(text: str, drop_schwa: bool = True) -> str | None:
 
 def canonical_latin(text: str, drop_schwa: bool = True) -> str:
     """Canonical Latin normalization for deterministic writer round-trip comparisons."""
-    normalized = unicodedata.normalize("NFC", text).translate(LATIN_VARIANT_FOLD).lower()
+    normalized = _fold_variants(unicodedata.normalize("NFC", text)).lower()
     if drop_schwa:
         normalized = normalized.replace("e", "")
     return (
@@ -159,7 +164,7 @@ def to_latin(text: str) -> str:
         )
     if ARABIC_RE.search(normalized):
         normalized = arabic_to_latin(normalized)
-    return normalized.translate(LATIN_VARIANT_FOLD).replace("ɣ", "gh")
+    return _fold_variants(normalized).replace("ɣ", "gh")
 
 
 def to_tifinagh(text: str, drop_schwa: bool = True) -> str:
