@@ -10,6 +10,8 @@ ARABIC_RANGE = (0x0600, 0x06FF)
 TIFINAGH_RE = re.compile(r"[\u2D30-\u2D7F]")
 ARABIC_RE = re.compile(r"[\u0600-\u06FF]")
 LATIN_RE = re.compile(r"[A-Za-z]")
+# The characters JavaScript treats as whitespace, so both runtimes trim and split alike.
+WHITESPACE = "\t\n\v\f\r \u00A0\u1680" + "".join(map(chr, range(0x2000, 0x200B))) + "\u2028\u2029\u202F\u205F\u3000\uFEFF"
 ARABIC_DIACRITICS_RE = re.compile(r"[\u064B-\u065F\u0670\u0640]")
 
 # Canonical IRCAM Neo-Tifinagh <-> Latin inventory.
@@ -31,10 +33,12 @@ TIFINAGH_TO_LATIN: dict[str, str] = {
     "ⵒ": "p", "ⵇ": "q", "ⵔ": "r", "ⵕ": "ṛ", "ⵙ": "s", "ⵚ": "ṣ",
     "ⵜ": "t", "ⵟ": "ṭ", "ⵡ": "w", "ⵅ": "x", "ⵢ": "y", "ⵣ": "z",
     "ⵥ": "ẓ", "ⵄ": "ɛ", "ⵖ": "ɣ", "ⵯ": "ʷ", "ⵠ": "v",
+    # Tarifit letter outside the IRCAM set: read, but never written
+    "ⵞ": "č",
 }
 
 _IRCAM_TIFINAGH_CLASS = re.escape("".join(TIFINAGH_TO_LATIN.keys()))
-TIFINAGH_RUN_RE = re.compile(rf"[{_IRCAM_TIFINAGH_CLASS}]+(?:\s+[{_IRCAM_TIFINAGH_CLASS}]+)*")
+TIFINAGH_RUN_RE = re.compile(rf"[{_IRCAM_TIFINAGH_CLASS}]+(?:[{WHITESPACE}]+[{_IRCAM_TIFINAGH_CLASS}]+)*")
 
 # Longest Latin digraphs matched before single letters when writing Tifinagh.
 LATIN_DIGRAPHS_TO_TIFINAGH: dict[str, str] = {

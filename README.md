@@ -29,6 +29,9 @@ Large language models and multilingual tokenizers routinely split Tifinagh code 
 | Pharyngeals | `ḥ`, `ɛ` / `ʕ` | `ⵃ`, `ⵄ` | `ح`, `ع` |
 | Word-initial vowels (Arabic) | `aman`, `imazighen`, `ul` | `ⴰⵎⴰⵏ`, `ⵉⵎⴰⵣⵉⵖⵏ`, `ⵓⵍ` | `أمان`, `إيمازيغن`, `أول` |
 | ASR glyph folding | `ġ`, `ḫ`, `ε`, `š`, `ž` | Folded automatically before conversion | Folded automatically |
+| Tarifit `ⵞ` | `ⴰⵞ` | Read as `č`; not part of the IRCAM set, so `č` is written `ⵛ` | `ش` |
+
+**`sh` is ambiguous.** In Latin input it can be the sound `ⵛ` or `ⵙ` followed by `ⵀ`. Tifinagh output keeps the two letters (`ashelhi` gives `ⴰⵙⵀⵍⵀⵉ`), while Arabic output reads it as `ش` (`أشلهي`). Write `ch`, `c` or `š` for the sound (`achelhi` gives `ⴰⵛⵍⵀⵉ`).
 
 ---
 

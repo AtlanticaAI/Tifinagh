@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import {
   LATIN_TO_ARABIC,
   LATIN_TO_TIFINAGH,
@@ -115,4 +116,26 @@ test("Variant folding, detection, scriptRatios, allScripts & LLM annotation", ()
 
   assert.equal(convert("azul", "tifinagh"), "ⴰⵣⵓⵍ");
   assert.throws(() => convert("azul", "cyrillic"), RangeError);
+});
+
+test("Parity with Python", () => {
+  // tests/test_converter.py checks the same file, so the two runtimes cannot drift apart
+  const rows = JSON.parse(fs.readFileSync(new URL("../../tests/parity.json", import.meta.url), "utf8"));
+  const round = (x) => Math.round(x * 1e6) / 1e6;
+  for (const { input, latin, tifinagh, arabic, arabizi, schwa, annotated, ratios } of rows) {
+    assert.deepEqual(allScripts(input), { latin, tifinagh, arabic });
+    assert.equal(toArabic(input, { arabizi: true }), arabizi);
+    assert.equal(toTifinagh(input, { dropSchwa: false }), schwa);
+    assert.equal(annotateTifinagh(input), annotated);
+    const r = scriptRatios(input);
+    assert.deepEqual([r.tifinagh, r.latin, r.arabic].map(round), ratios);
+  }
+});
+
+test("Tarifit yach is read, and sh is not a Tifinagh digraph", () => {
+  assert.equal(toLatin("ⴰⵞ"), "ač");
+  assert.equal(annotateTifinagh("ⴰⵞ"), "ⴰⵞ [ač]");
+  // s + h is a real sequence, and Arabic سه reads as "sh" too
+  assert.equal(toTifinagh("سهل"), "ⵙⵀⵍ");
+  assert.equal(toTifinagh("achelhi"), "ⴰⵛⵍⵀⵉ");
 });

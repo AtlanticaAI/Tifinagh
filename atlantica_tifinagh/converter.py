@@ -21,6 +21,7 @@ from .tables import (
     TIFINAGH_RE,
     TIFINAGH_RUN_RE,
     TIFINAGH_TO_LATIN,
+    WHITESPACE,
 )
 
 _EDGE_PUNCTUATION: frozenset[str] = frozenset(ch for ch in PUNCTUATION if not ("0" <= ch <= "9"))
@@ -32,7 +33,7 @@ def _is_latin_letter(ch: str) -> bool:
         return False
     if ch.isascii():
         return True
-    return "LATIN" in unicodedata.name(ch, "") or ch in ("ʷ", "ε", "Ε")
+    return "LATIN" in unicodedata.name(ch, "") or ch in ("ʷ", "ε", "Ε", "ª", "º")
 
 
 def _has_latin_letter(text: str) -> bool:
@@ -145,7 +146,7 @@ def arabic_to_latin(text: str) -> str:
 
 def to_latin(text: str) -> str:
     """Convert Tifinagh, Arabic, or Latin Tamazight to everyday Moroccan Latin."""
-    normalized = unicodedata.normalize("NFC", text).strip()
+    normalized = unicodedata.normalize("NFC", text).strip(WHITESPACE)
     if not normalized:
         return ""
     if is_tifinagh(normalized):
@@ -163,7 +164,7 @@ def to_latin(text: str) -> str:
 
 def to_tifinagh(text: str, drop_schwa: bool = True) -> str:
     """Convert Latin, Arabic, or mixed Tamazight text into IRCAM Neo-Tifinagh."""
-    normalized = unicodedata.normalize("NFC", text).strip()
+    normalized = unicodedata.normalize("NFC", text).strip(WHITESPACE)
     if not normalized:
         return ""
     if is_tifinagh(normalized) and not ARABIC_RE.search(normalized) and not _has_latin_letter(normalized):
@@ -239,15 +240,15 @@ def _latin_word_to_arabic(word: str, *, arabizi: bool = False) -> str:
 
 def to_arabic(text: str, *, arabizi: bool = False) -> str:
     """Convert Latin, Tifinagh, or Arabic Tamazight into Moroccan Arabic script."""
-    normalized = unicodedata.normalize("NFC", text).strip()
+    normalized = unicodedata.normalize("NFC", text).strip(WHITESPACE)
     if not normalized:
         return ""
     if ARABIC_RE.search(normalized) and not is_tifinagh(normalized) and not _has_latin_letter(normalized):
         return normalized
     latin = to_latin(normalized)
-    parts = re.split(r"(\s+)", latin)
+    parts = re.split(rf"([{WHITESPACE}]+)", latin)
     return "".join(
-        part if (not part or part.isspace()) else _latin_word_to_arabic(part, arabizi=arabizi)
+        part if not part.strip(WHITESPACE) else _latin_word_to_arabic(part, arabizi=arabizi)
         for part in parts
     )
 
