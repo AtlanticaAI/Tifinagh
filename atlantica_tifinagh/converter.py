@@ -21,9 +21,15 @@ from .tables import (
     TIFINAGH_RE,
     TIFINAGH_RUN_RE,
     TIFINAGH_TO_LATIN,
+    WHITESPACE,
 )
 
 _EDGE_PUNCTUATION: frozenset[str] = frozenset(ch for ch in PUNCTUATION if not ("0" <= ch <= "9"))
+
+
+def _fold_variants(text: str) -> str:
+    """Fold spelling variants. ``š`` becomes ``c``, except before ``h``: ``ch`` would read as one sound."""
+    return re.sub("[šŠ](?![hH])", "c", text).translate(LATIN_VARIANT_FOLD)
 
 
 def _is_latin_letter(ch: str) -> bool:
@@ -32,7 +38,7 @@ def _is_latin_letter(ch: str) -> bool:
         return False
     if ch.isascii():
         return True
-    return "LATIN" in unicodedata.name(ch, "") or ch in ("ʷ", "ε", "Ε")
+    return "LATIN" in unicodedata.name(ch, "") or ch in ("ʷ", "ε", "Ε", "ª", "º")
 
 
 def _has_latin_letter(text: str) -> bool:
@@ -96,7 +102,7 @@ def tifinagh_to_latin_strict(text: str, use_gh: bool = False) -> str | None:
 
 def latin_to_tifinagh_strict(text: str, drop_schwa: bool = True) -> str | None:
     """Deterministically write Latin Tamazight as IRCAM Neo-Tifinagh; return None on unmapped chars."""
-    normalized = unicodedata.normalize("NFC", text).translate(LATIN_VARIANT_FOLD).lower()
+    normalized = _fold_variants(unicodedata.normalize("NFC", text)).lower()
     out: list[str] = []
     i = 0
     while i < len(normalized):
@@ -121,7 +127,7 @@ def latin_to_tifinagh_strict(text: str, drop_schwa: bool = True) -> str | None:
 
 def canonical_latin(text: str, drop_schwa: bool = True) -> str:
     """Canonical Latin normalization for deterministic writer round-trip comparisons."""
-    normalized = unicodedata.normalize("NFC", text).translate(LATIN_VARIANT_FOLD).lower()
+    normalized = _fold_variants(unicodedata.normalize("NFC", text)).lower()
     if drop_schwa:
         normalized = normalized.replace("e", "")
     return (
@@ -145,7 +151,7 @@ def arabic_to_latin(text: str) -> str:
 
 def to_latin(text: str) -> str:
     """Convert Tifinagh, Arabic, or Latin Tamazight to everyday Moroccan Latin."""
-    normalized = unicodedata.normalize("NFC", text).strip()
+    normalized = unicodedata.normalize("NFC", text).strip(WHITESPACE)
     if not normalized:
         return ""
     if is_tifinagh(normalized):
@@ -158,12 +164,12 @@ def to_latin(text: str) -> str:
         )
     if ARABIC_RE.search(normalized):
         normalized = arabic_to_latin(normalized)
-    return normalized.translate(LATIN_VARIANT_FOLD).replace("ɣ", "gh")
+    return _fold_variants(normalized).replace("ɣ", "gh")
 
 
 def to_tifinagh(text: str, drop_schwa: bool = True) -> str:
     """Convert Latin, Arabic, or mixed Tamazight text into IRCAM Neo-Tifinagh."""
-    normalized = unicodedata.normalize("NFC", text).strip()
+    normalized = unicodedata.normalize("NFC", text).strip(WHITESPACE)
     if not normalized:
         return ""
     if is_tifinagh(normalized) and not ARABIC_RE.search(normalized) and not _has_latin_letter(normalized):
@@ -239,15 +245,15 @@ def _latin_word_to_arabic(word: str, *, arabizi: bool = False) -> str:
 
 def to_arabic(text: str, *, arabizi: bool = False) -> str:
     """Convert Latin, Tifinagh, or Arabic Tamazight into Moroccan Arabic script."""
-    normalized = unicodedata.normalize("NFC", text).strip()
+    normalized = unicodedata.normalize("NFC", text).strip(WHITESPACE)
     if not normalized:
         return ""
     if ARABIC_RE.search(normalized) and not is_tifinagh(normalized) and not _has_latin_letter(normalized):
         return normalized
     latin = to_latin(normalized)
-    parts = re.split(r"(\s+)", latin)
+    parts = re.split(rf"([{WHITESPACE}]+)", latin)
     return "".join(
-        part if (not part or part.isspace()) else _latin_word_to_arabic(part, arabizi=arabizi)
+        part if not part.strip(WHITESPACE) else _latin_word_to_arabic(part, arabizi=arabizi)
         for part in parts
     )
 

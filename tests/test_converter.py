@@ -2,6 +2,7 @@ import io
 import json
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
 from unittest.mock import patch
 
 from atlantica_tifinagh import (
@@ -128,6 +129,25 @@ class TifinaghConverterTests(unittest.TestCase):
         self.assertEqual(script_ratios("tamaziɣt"), (0.0, 1.0, 0.0))
         self.assertEqual(script_ratios("ḍṛṣṭẓḥɛɣǧƔ"), (0.0, 1.0, 0.0))
         self.assertEqual(script_ratios("ⴰⵣⵓⵍ ḍṛṣṭ"), (0.5, 0.5, 0.0))
+
+    def test_parity_with_javascript(self):
+        # js/test/converter.test.mjs checks the same file, so the two runtimes cannot drift apart
+        rows = json.loads((Path(__file__).parent / "parity.json").read_text(encoding="utf-8"))
+        for row in rows:
+            text = row["input"]
+            with self.subTest(text=text):
+                self.assertEqual(all_scripts(text), {key: row[key] for key in ("latin", "tifinagh", "arabic")})
+                self.assertEqual(to_arabic(text, arabizi=True), row["arabizi"])
+                self.assertEqual(to_tifinagh(text, drop_schwa=False), row["schwa"])
+                self.assertEqual(annotate_tifinagh(text), row["annotated"])
+                self.assertEqual([round(x, 6) for x in script_ratios(text)], row["ratios"])
+
+    def test_tarifit_yach_is_read_and_sh_is_not_a_tifinagh_digraph(self):
+        self.assertEqual(to_latin("ⴰⵞ"), "ač")
+        self.assertEqual(annotate_tifinagh("ⴰⵞ"), "ⴰⵞ [ač]")
+        # s + h is a real sequence, and Arabic سه reads as "sh" too
+        self.assertEqual(to_tifinagh("سهل"), "ⵙⵀⵍ")
+        self.assertEqual(to_tifinagh("achelhi"), "ⴰⵛⵍⵀⵉ")
 
     def test_convert_validation(self):
         self.assertEqual(convert("azul", "tifinagh"), "ⴰⵣⵓⵍ")

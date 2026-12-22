@@ -14,4 +14,6 @@ python3 -m unittest discover -s tests -v
 cd js && npm test
 ```
 
+Both suites check `tests/parity.json`. Add a case there when you change a rule.
+
 All contributions are licensed under the [Apache License 2.0](LICENSE). For institutional or linguistic collaborations, contact `contact@atlantica.ma`.

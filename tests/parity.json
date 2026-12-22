@@ -1,0 +1,20 @@
+[
+  {"input": "azul fellawen, manik a tgit?", "latin": "azul fellawen, manik a tgit?", "tifinagh": "ⴰⵣⵓⵍ ⴼⵍⵍⴰⵡⵏ, ⵎⴰⵏⵉⴽ ⴰ ⵜⴳⵉⵜ?", "arabic": "أزول فلاون, مانيك أ تگيت?", "arabizi": "أزول فلاون, مانيك أ تگيت?", "schwa": "ⴰⵣⵓⵍ ⴼⴻⵍⵍⴰⵡⴻⵏ, ⵎⴰⵏⵉⴽ ⴰ ⵜⴳⵉⵜ?", "annotated": "azul fellawen, manik a tgit?", "ratios": [0.0, 1.0, 0.0]},
+  {"input": "ashelhi", "latin": "ashelhi", "tifinagh": "ⴰⵙⵀⵍⵀⵉ", "arabic": "أشلهي", "arabizi": "أشلهي", "schwa": "ⴰⵙⵀⴻⵍⵀⵉ", "annotated": "ashelhi", "ratios": [0.0, 1.0, 0.0]},
+  {"input": "tashelhit", "latin": "tashelhit", "tifinagh": "ⵜⴰⵙⵀⵍⵀⵉⵜ", "arabic": "تاشلهيت", "arabizi": "تاشلهيت", "schwa": "ⵜⴰⵙⵀⴻⵍⵀⵉⵜ", "annotated": "tashelhit", "ratios": [0.0, 1.0, 0.0]},
+  {"input": "ⴰⵙⵀⵍ", "latin": "ashl", "tifinagh": "ⴰⵙⵀⵍ", "arabic": "أشل", "arabizi": "أشل", "schwa": "ⴰⵙⵀⵍ", "annotated": "ⴰⵙⵀⵍ [ashl]", "ratios": [1.0, 0.0, 0.0]},
+  {"input": "سهل", "latin": "shl", "tifinagh": "ⵙⵀⵍ", "arabic": "سهل", "arabizi": "سهل", "schwa": "ⵙⵀⵍ", "annotated": "سهل", "ratios": [0.0, 0.0, 1.0]},
+  {"input": "ⴰⵞ ⵏⵏⵉⵖ", "latin": "ač nnigh", "tifinagh": "ⴰⵞ ⵏⵏⵉⵖ", "arabic": "أش نيغ", "arabizi": "أش نيغ", "schwa": "ⴰⵞ ⵏⵏⵉⵖ", "annotated": "ⴰⵞ ⵏⵏⵉⵖ [ač nnigh]", "ratios": [1.0, 0.0, 0.0]},
+  {"input": "aždir Ɣer 🚀", "latin": "ajdir gher 🚀", "tifinagh": "ⴰⵊⴷⵉⵔ ⵖⵔ 🚀", "arabic": "أجدير غر 🚀", "arabizi": "أجدير غر 🚀", "schwa": "ⴰⵊⴷⵉⵔ ⵖⴻⵔ 🚀", "annotated": "aždir Ɣer 🚀", "ratios": [0.0, 1.0, 0.0]},
+  {"input": "ⴰⵣⵓⵍ أمان hello", "latin": "azul aman hello", "tifinagh": "ⴰⵣⵓⵍ ⴰⵎⴰⵏ ⵀⵍⵍⵓ", "arabic": "أزول أمان هلو", "arabizi": "أزول أمان هلو", "schwa": "ⴰⵣⵓⵍ ⴰⵎⴰⵏ ⵀⴻⵍⵍⵓ", "annotated": "ⴰⵣⵓⵍ [azul] أمان hello", "ratios": [0.307692, 0.384615, 0.307692]},
+  {"input": "ⴰⵣⵓⵍ ⵦ ⴰⵎⴰⵏ", "latin": "azul ⵦ aman", "tifinagh": "ⴰⵣⵓⵍ ⵦ ⴰⵎⴰⵏ", "arabic": "أزول ⵦ أمان", "arabizi": "أزول ⵦ أمان", "schwa": "ⴰⵣⵓⵍ ⵦ ⴰⵎⴰⵏ", "annotated": "ⴰⵣⵓⵍ [azul] ⵦ ⴰⵎⴰⵏ [aman]", "ratios": [1.0, 0.0, 0.0]},
+  {"input": "3afak 2023 (ul!)", "latin": "3afak 2023 (ul!)", "tifinagh": "3ⴰⴼⴰⴽ 2023 (ⵓⵍ!)", "arabic": "3افاك 2023 (أول!)", "arabizi": "عافاك 202ع (أول!)", "schwa": "3ⴰⴼⴰⴽ 2023 (ⵓⵍ!)", "annotated": "3afak 2023 (ul!)", "ratios": [0.0, 1.0, 0.0]},
+  {"input": "agʷmar kwa", "latin": "agʷmar kwa", "tifinagh": "ⴰⴳⵯⵎⴰⵔ ⴽⵡⴰ", "arabic": "أگومار كوا", "arabizi": "أگومار كوا", "schwa": "ⴰⴳⵯⵎⴰⵔ ⴽⵡⴰ", "annotated": "agʷmar kwa", "ratios": [0.0, 1.0, 0.0]},
+  {"input": "ªº azul", "latin": "ªº azul", "tifinagh": "ªº ⴰⵣⵓⵍ", "arabic": "ªº أزول", "arabizi": "ªº أزول", "schwa": "ªº ⴰⵣⵓⵍ", "annotated": "ªº azul", "ratios": [0.0, 1.0, 0.0]},
+  {"input": "\ufeffazul\u0085aman\u001f", "latin": "azul\u0085aman\u001f", "tifinagh": "ⴰⵣⵓⵍ\u0085ⴰⵎⴰⵏ\u001f", "arabic": "أزول\u0085امان\u001f", "arabizi": "أزول\u0085امان\u001f", "schwa": "ⴰⵣⵓⵍ\u0085ⴰⵎⴰⵏ\u001f", "annotated": "\ufeffazul\u0085aman\u001f", "ratios": [0.0, 1.0, 0.0]},
+  {"input": "ⴰⵎⴰⵏ\u00a0ⴰⵖⵔⵓⵎ", "latin": "aman\u00a0aghrum", "tifinagh": "ⴰⵎⴰⵏ\u00a0ⴰⵖⵔⵓⵎ", "arabic": "أمان\u00a0أغروم", "arabizi": "أمان\u00a0أغروم", "schwa": "ⴰⵎⴰⵏ\u00a0ⴰⵖⵔⵓⵎ", "annotated": "ⴰⵎⴰⵏ\u00a0ⴰⵖⵔⵓⵎ", "ratios": [1.0, 0.0, 0.0]},
+  {"input": "تَگيت", "latin": "tgit", "tifinagh": "ⵜⴳⵉⵜ", "arabic": "تَگيت", "arabizi": "تَگيت", "schwa": "ⵜⴳⵉⵜ", "annotated": "تَگيت", "ratios": [0.0, 0.0, 1.0]},
+  {"input": "İzem é", "latin": "İzem é", "tifinagh": "ⵉ̇ⵣⵎ é", "arabic": "إي̇زم é", "arabizi": "إي̇زم é", "schwa": "ⵉ̇ⵣⴻⵎ é", "annotated": "İzem é", "ratios": [0.0, 1.0, 0.0]},
+  {"input": "l-išhar", "latin": "l-išhar", "tifinagh": "ⵍ-ⵉⵛⵀⴰⵔ", "arabic": "ل-يشهار", "arabizi": "ل-يشهار", "schwa": "ⵍ-ⵉⵛⵀⴰⵔ", "annotated": "l-išhar", "ratios": [0.0, 1.0, 0.0]},
+  {"input": "Šhar", "latin": "Šhar", "tifinagh": "ⵛⵀⴰⵔ", "arabic": "شهار", "arabizi": "شهار", "schwa": "ⵛⵀⴰⵔ", "annotated": "Šhar", "ratios": [0.0, 1.0, 0.0]}
+]
