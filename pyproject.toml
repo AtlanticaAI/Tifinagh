@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "atlantica-tifinagh"
-version = "0.1.0"
+version = "0.2.0"
 description = "Deterministic 3-script Moroccan Tamazight converter: IRCAM Neo-Tifinagh, Latin, and Arabic"
 readme = "README.md"
 license = { text = "Apache-2.0" }

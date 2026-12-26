@@ -1,0 +1,17 @@
+{
+  "name": "@atlantica/tifinagh",
+  "version": "0.2.0",
+  "license": "Apache-2.0",
+  "exports": {
+    ".": "./js/src/index.mjs"
+  },
+  "publish": {
+    "include": [
+      "LICENSE",
+      "README.md",
+      "jsr.json",
+      "js/package.json",
+      "js/src/"
+    ]
+  }
+}
