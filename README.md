@@ -84,8 +84,14 @@ python3 -m atlantica_tifinagh --to all --json "manik a tgit?"
 
 The `js/` package (`@atlantica/tifinagh`) mirrors the Python engine 1:1 with built-in TypeScript declarations (`index.d.ts`) and zero runtime dependencies:
 
+```bash
+# JSR (Node, Deno, Bun, Cloudflare Workers)
+npx jsr add @atlantica/tifinagh
+# or: deno add jsr:@atlantica/tifinagh
+```
+
 ```js
-import { allScripts, annotateTifinagh, toArabic, toLatin, toTifinagh } from "./js/src/index.mjs";
+import { allScripts, annotateTifinagh, toArabic, toLatin, toTifinagh } from "@atlantica/tifinagh";
 
 toTifinagh("azul fellawen"); // "ⴰⵣⵓⵍ ⴼⵍⵍⴰⵡⵏ"
 toLatin("ⵜⴰⵎⴰⵣⵉⵖⵜ");        // "tamazight"
@@ -110,6 +116,7 @@ cd js && npm test
 
 ## Related open-source tools by Atlantica
 
+- [`AtlanticaAI/CLI`](https://github.com/AtlanticaAI/CLI): Official `@atlantica/cli` command-line tool for Atlantica Chat, Speech, Batches, and offline Tifinagh conversion.
 - [`AtlanticaAI/AMB`](https://github.com/AtlanticaAI/AMB): Atlantica Moroccan Benchmark (AMB), a zero-dependency evaluation harness & Darija/Tamazight benchmark suite.
 - [Atlantica Platform & API](https://atlantica.ma): Sovereign Moroccan chat & speech API (Darija, Tamazight, Arabic, French) with Zero Data Retention.
 

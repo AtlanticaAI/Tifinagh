@@ -26,7 +26,7 @@ from .tables import (
     TIFINAGH_TO_LATIN,
 )
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     "ARABIC_TO_LATIN",
