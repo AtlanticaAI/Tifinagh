@@ -34,3 +34,6 @@ atlantica-tifinagh = "atlantica_tifinagh.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["atlantica_tifinagh*"]
+
+[tool.setuptools.package-data]
+atlantica_tifinagh = ["py.typed"]
