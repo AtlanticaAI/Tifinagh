@@ -139,3 +139,53 @@ test("Tarifit yach is read, and sh is not a Tifinagh digraph", () => {
   assert.equal(toTifinagh("سهل"), "ⵙⵀⵍ");
   assert.equal(toTifinagh("achelhi"), "ⴰⵛⵍⵀⵉ");
 });
+
+test("annotateTifinagh handles CRLF, LF, and NBSP", () => {
+  assert.equal(annotateTifinagh("ⴰⵎⴰⵏ\u00a0ⴰⵖⵔⵓⵎ"), "ⴰⵎⴰⵏ\u00a0ⴰⵖⵔⵓⵎ [aman\u00a0aghrum]");
+  assert.equal(annotateTifinagh("ⴰⵎⴰⵏ\r\nⴰⵖⵔⵓⵎ"), "ⴰⵎⴰⵏ [aman]\r\nⴰⵖⵔⵓⵎ [aghrum]");
+  assert.equal(annotateTifinagh("ⴰⵎⴰⵏ\nⴰⵖⵔⵓⵎ"), "ⴰⵎⴰⵏ [aman]\nⴰⵖⵔⵓⵎ [aghrum]");
+  assert.equal(tifinaghToLatinStrict("ⴰⵎⴰⵏ\r\nⴰⵖⵔⵓⵎ"), "aman\r\naɣrum");
+  assert.equal(tifinaghToLatinStrict("ⴰⵎⴰⵏ\u00a0ⴰⵖⵔⵓⵎ"), "aman\u00a0aɣrum");
+});
+
+test("Moroccan ڭ/ݣ and Arabic Supplement U+0750..U+077F", () => {
+  assert.equal(detectScript("ݣ"), "arabic");
+  assert.equal(detectScript("ڭ"), "arabic");
+  assert.equal(detectScript("\u0750"), "arabic");
+  assert.deepEqual(scriptRatios("ݣ"), { tifinagh: 0, latin: 0, arabic: 1 });
+  assert.deepEqual(scriptRatios("أڭادير أݣادير"), { tifinagh: 0, latin: 0, arabic: 1 });
+  assert.equal(toLatin("أڭادير أݣادير تݣيت"), "agadir agadir tgit");
+  assert.equal(toTifinagh("أڭادير أݣادير تݣيت"), "ⴰⴳⴰⴷⵉⵔ ⴰⴳⴰⴷⵉⵔ ⵜⴳⵉⵜ");
+  assert.equal(toArabic("أڭادير أݣادير تݣيت"), "أڭادير أݣادير تݣيت");
+});
+
+test("toArabic digraph gemination and hyphenated initial alif", () => {
+  assert.equal(toArabic("akkʷ"), "أكو");
+  assert.equal(toArabic("aggʷa"), "أگوا");
+  assert.equal(toArabic("ghgh khkh chch shsh djdj"), "غ خ ش ش ج");
+  assert.equal(toArabic("tts ddz"), "تس دز");
+  assert.equal(
+    toArabic("n-aman d-imazighen g-ul a-tgit i-waman b-aaman"),
+    "ن-أمان د-إيمازيغن گ-أول أ-تگيت إ-وامان ب-آمان",
+  );
+  assert.equal(toArabic("l-išhar"), "ل-إيشهار");
+  assert.equal(toArabic("n--aman"), "ن--أمان");
+});
+
+test("BMP isLatinLetter matches Python across 0x0000..0xFFFF with 0 divergences", () => {
+  const pySrc = fs.readFileSync(new URL("../../atlantica_tifinagh/tables.py", import.meta.url), "utf8");
+  const jsSrc = fs.readFileSync(new URL("../src/index.mjs", import.meta.url), "utf8");
+  const pyBlock = pySrc.match(/LATIN_LETTER_RE = re\.compile\(([\s\S]*?)\)/);
+  assert.ok(pyBlock, "LATIN_LETTER_RE not found in tables.py");
+  const pyPattern = [...pyBlock[1].matchAll(/r"([^"]+)"/g)].map((m) => m[1]).join("");
+  const jsMatch = jsSrc.match(/const LATIN_LETTER_RE =\s*\/([^/]+)\/;/);
+  assert.ok(jsMatch, "LATIN_LETTER_RE not found in js/src/index.mjs");
+  assert.equal(jsMatch[1], pyPattern);
+
+  let count = 0;
+  for (let cp = 0; cp < 0x10000; cp += 1) {
+    if (cp >= 0xd800 && cp <= 0xdfff) continue;
+    if (scriptRatios(String.fromCharCode(cp)).latin > 0) count += 1;
+  }
+  assert.equal(count, 1361);
+});

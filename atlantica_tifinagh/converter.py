@@ -6,16 +6,18 @@ import re
 import unicodedata
 
 from .tables import (
-    ARABIC_DIACRITICS_RE,
     ARABIC_RANGE,
     ARABIC_RE,
+    ARABIC_SUPPLEMENT_RANGE,
     ARABIC_TO_LATIN,
     ARABIZI_TO_ARABIC,
     LATIN_DIGRAPHS_TO_ARABIC,
     LATIN_DIGRAPHS_TO_TIFINAGH,
+    LATIN_LETTER_RE,
     LATIN_TO_ARABIC,
     LATIN_TO_TIFINAGH,
     LATIN_VARIANT_FOLD,
+    LATIN_VARIANT_FOLD_MAP,
     PUNCTUATION,
     TIFINAGH_RANGE,
     TIFINAGH_RE,
@@ -25,24 +27,101 @@ from .tables import (
 )
 
 _EDGE_PUNCTUATION: frozenset[str] = frozenset(ch for ch in PUNCTUATION if not ("0" <= ch <= "9"))
+_SH_NOT_H_RE = re.compile(r"[šŠ](?![hH])")
+_WHITESPACE_SPLIT_RE = re.compile(rf"([{WHITESPACE}]+)")
+_HYPHEN_SPLIT_RE = re.compile(r"(-+)")
+
+# Single-pass C-level translation tables and compiled matchers.
+_TIFINAGH_TO_LATIN_TRANS = str.maketrans(TIFINAGH_TO_LATIN)
+_TIFINAGH_TO_LATIN_GH_TRANS = str.maketrans(
+    {k: ("gh" if k == "ⵖ" else v) for k, v in TIFINAGH_TO_LATIN.items()}
+)
+_NON_STRICT_TIFINAGH_RE = re.compile(
+    rf"[^{re.escape(''.join(TIFINAGH_TO_LATIN) + ''.join(PUNCTUATION))}]"
+)
+_ARABIC_TO_LATIN_TRANS = str.maketrans(
+    {
+        **ARABIC_TO_LATIN,
+        **{chr(cp): "" for cp in range(0x064B, 0x0660)},
+        "\u0670": "",
+        "\u0640": "",
+    }
+)
+_TO_LATIN_ALL_TRANS = str.maketrans(
+    {
+        **{k: ("gh" if k == "ⵖ" else v) for k, v in TIFINAGH_TO_LATIN.items()},
+        **ARABIC_TO_LATIN,
+        **{chr(cp): "" for cp in range(0x064B, 0x0660)},
+        "\u0670": "",
+        "\u0640": "",
+        **LATIN_VARIANT_FOLD_MAP,
+        "ɣ": "gh",
+        "Ɣ": "gh",
+        "ġ": "gh",
+        "Ġ": "gh",
+    }
+)
+_CANONICAL_BASE_MAP: dict[str, str] = {
+    "o": "u",
+    "č": "c",
+    "š": "c",
+    "ž": "j",
+    "ʕ": "ɛ",
+    "ğ": "ǧ",
+    "ṯ": "t",
+    "ḏ": "d",
+    "ɣ": "gh",
+    "ġ": "gh",
+    "ḫ": "x",
+    "ε": "ɛ",
+    "‐": "-",
+    "‑": "-",
+    "ꞌ": "'",
+    "’": "'",
+}
+_CANONICAL_KEEP_SCHWA_TRANS = str.maketrans(_CANONICAL_BASE_MAP)
+_CANONICAL_DROP_SCHWA_TRANS = str.maketrans({**_CANONICAL_BASE_MAP, "e": ""})
+
+_LATIN_TO_TIFINAGH_KEEP_TRANS = str.maketrans(LATIN_TO_TIFINAGH)
+_LATIN_TO_TIFINAGH_DROP_TRANS = str.maketrans({**LATIN_TO_TIFINAGH, "e": ""})
+_NON_STRICT_LATIN_RE = re.compile(
+    rf"[^{re.escape(''.join(LATIN_TO_TIFINAGH) + ''.join(PUNCTUATION))}]"
+)
+
+
+def _nfc(text: str) -> str:
+    return text if text.isascii() else unicodedata.normalize("NFC", text)
+
+
+def _latin_lower_to_tifinagh(lower: str, *, drop_schwa: bool = True) -> str:
+    # gh, kh, ch all end in 'h' and start with distinct non-'h' letters, so they never overlap.
+    if "h" in lower:
+        lower = lower.replace("gh", "ⵖ").replace("kh", "ⵅ").replace("ch", "ⵛ")
+    return lower.translate(_LATIN_TO_TIFINAGH_DROP_TRANS if drop_schwa else _LATIN_TO_TIFINAGH_KEEP_TRANS)
 
 
 def _fold_variants(text: str) -> str:
     """Fold spelling variants. ``š`` becomes ``c``, except before ``h``: ``ch`` would read as one sound."""
-    return re.sub("[šŠ](?![hH])", "c", text).translate(LATIN_VARIANT_FOLD)
+    if "š" in text or "Š" in text:
+        text = _SH_NOT_H_RE.sub("c", text)
+    return text.translate(LATIN_VARIANT_FOLD)
+
+
+def _is_arabic_char(ch: str) -> bool:
+    code = ord(ch)
+    return (
+        ARABIC_RANGE[0] <= code <= ARABIC_RANGE[1]
+        or ARABIC_SUPPLEMENT_RANGE[0] <= code <= ARABIC_SUPPLEMENT_RANGE[1]
+    )
 
 
 def _is_latin_letter(ch: str) -> bool:
-    """Return True if ch is an ASCII or extended Latin letter used in Tamazight orthography."""
-    if not ch.isalpha():
-        return False
-    if ch.isascii():
-        return True
-    return "LATIN" in unicodedata.name(ch, "") or ch in ("ʷ", "ε", "Ε", "ª", "º")
+    """Return True if ch is a BMP Latin letter (matching JS isLatinLetter across all 65,536 BMP code points)."""
+    return len(ch) == 1 and bool(LATIN_LETTER_RE.match(ch))
 
 
 def _has_latin_letter(text: str) -> bool:
-    return any(_is_latin_letter(ch) for ch in text)
+    return bool(LATIN_LETTER_RE.search(text))
 
 
 def _split_edge_punctuation(word: str) -> tuple[str, str, str]:
@@ -71,187 +150,167 @@ def detect_script(text: str) -> str:
 
 def script_ratios(text: str) -> tuple[float, float, float]:
     """Return (tifinagh, latin, arabic) character ratios over alphabetic tokens."""
-    normalized = unicodedata.normalize("NFC", text)
-    letters = [
-        ch
-        for ch in normalized
-        if ch.isalpha()
-        or TIFINAGH_RANGE[0] <= ord(ch) <= TIFINAGH_RANGE[1]
-        or ARABIC_RANGE[0] <= ord(ch) <= ARABIC_RANGE[1]
-    ]
-    total = max(1, len(letters))
-    tifinagh = sum(1 for ch in normalized if TIFINAGH_RANGE[0] <= ord(ch) <= TIFINAGH_RANGE[1])
-    latin = sum(1 for ch in normalized if _is_latin_letter(ch))
-    arabic = sum(1 for ch in normalized if ARABIC_RANGE[0] <= ord(ch) <= ARABIC_RANGE[1])
-    return tifinagh / total, latin / total, arabic / total
+    normalized = _nfc(text)
+    total = 0
+    tifinagh = 0
+    latin = 0
+    arabic = 0
+    tif_lo, tif_hi = TIFINAGH_RANGE
+    ar_lo, ar_hi = ARABIC_RANGE
+    ars_lo, ars_hi = ARABIC_SUPPLEMENT_RANGE
+    match_latin = LATIN_LETTER_RE.match
+    for ch in normalized:
+        code = ord(ch)
+        if code < 128:
+            if (65 <= code <= 90) or (97 <= code <= 122):
+                total += 1
+                latin += 1
+            continue
+        is_tif = tif_lo <= code <= tif_hi
+        is_arab = (ar_lo <= code <= ar_hi) or (ars_lo <= code <= ars_hi)
+        is_lat = bool(match_latin(ch))
+        if is_tif or is_arab or is_lat or ch.isalpha():
+            total += 1
+        if is_tif:
+            tifinagh += 1
+        if is_lat:
+            latin += 1
+        if is_arab:
+            arabic += 1
+    denom = max(1, total)
+    return tifinagh / denom, latin / denom, arabic / denom
 
 
 def tifinagh_to_latin_strict(text: str, use_gh: bool = False) -> str | None:
     """Losslessly read Tifinagh into Latin; return None if an unmapped character appears."""
-    out: list[str] = []
-    for ch in unicodedata.normalize("NFC", text):
-        if ch in TIFINAGH_TO_LATIN:
-            mapped = TIFINAGH_TO_LATIN[ch]
-            out.append("gh" if use_gh and ch == "ⵖ" else mapped)
-        elif ch in PUNCTUATION:
-            out.append(ch)
-        else:
-            return None
-    return "".join(out)
+    normalized = _nfc(text)
+    if _NON_STRICT_TIFINAGH_RE.search(normalized):
+        return None
+    return normalized.translate(_TIFINAGH_TO_LATIN_GH_TRANS if use_gh else _TIFINAGH_TO_LATIN_TRANS)
 
 
 def latin_to_tifinagh_strict(text: str, drop_schwa: bool = True) -> str | None:
     """Deterministically write Latin Tamazight as IRCAM Neo-Tifinagh; return None on unmapped chars."""
-    normalized = _fold_variants(unicodedata.normalize("NFC", text)).lower()
-    out: list[str] = []
-    i = 0
-    while i < len(normalized):
-        ch = normalized[i]
-        if ch == "e" and drop_schwa:
-            i += 1
-            continue
-        pair = normalized[i : i + 2]
-        if pair in LATIN_DIGRAPHS_TO_TIFINAGH:
-            out.append(LATIN_DIGRAPHS_TO_TIFINAGH[pair])
-            i += 2
-            continue
-        if ch in LATIN_TO_TIFINAGH:
-            out.append(LATIN_TO_TIFINAGH[ch])
-        elif ch in PUNCTUATION:
-            out.append(ch)
-        else:
-            return None
-        i += 1
-    return "".join(out)
+    normalized = _fold_variants(_nfc(text)).lower()
+    if _NON_STRICT_LATIN_RE.search(normalized):
+        return None
+    return _latin_lower_to_tifinagh(normalized, drop_schwa=drop_schwa)
 
 
 def canonical_latin(text: str, drop_schwa: bool = True) -> str:
     """Canonical Latin normalization for deterministic writer round-trip comparisons."""
-    normalized = _fold_variants(unicodedata.normalize("NFC", text)).lower()
-    if drop_schwa:
-        normalized = normalized.replace("e", "")
-    return (
-        normalized.replace("o", "u")
-        .replace("č", "c")
-        .replace("š", "c")
-        .replace("ž", "j")
-        .replace("ʕ", "ɛ")
-        .replace("ğ", "ǧ")
-        .replace("ṯ", "t")
-        .replace("ḏ", "d")
-        .replace("ɣ", "gh")
-    )
+    normalized = _nfc(text).lower()
+    return normalized.translate(_CANONICAL_DROP_SCHWA_TRANS if drop_schwa else _CANONICAL_KEEP_SCHWA_TRANS)
 
 
 def arabic_to_latin(text: str) -> str:
     """Transliterate Moroccan Arabic-script Tamazight into everyday Latin."""
-    cleaned = ARABIC_DIACRITICS_RE.sub("", unicodedata.normalize("NFC", text))
-    return "".join(ARABIC_TO_LATIN.get(ch, ch) for ch in cleaned)
+    return _nfc(text).translate(_ARABIC_TO_LATIN_TRANS)
+
+
+def _to_latin_normalized(normalized: str) -> str:
+    if not normalized.isascii():
+        normalized = normalized.translate(_TO_LATIN_ALL_TRANS)
+        if "š" in normalized or "Š" in normalized:
+            normalized = _SH_NOT_H_RE.sub("c", normalized)
+    return normalized
 
 
 def to_latin(text: str) -> str:
     """Convert Tifinagh, Arabic, or Latin Tamazight to everyday Moroccan Latin."""
-    normalized = unicodedata.normalize("NFC", text).strip(WHITESPACE)
+    normalized = _nfc(text).strip(WHITESPACE)
     if not normalized:
         return ""
-    if is_tifinagh(normalized):
-        strict = tifinagh_to_latin_strict(normalized, use_gh=True)
-        if strict is not None:
-            return strict
-        normalized = "".join(
-            ("gh" if ch == "ⵖ" else TIFINAGH_TO_LATIN[ch]) if ch in TIFINAGH_TO_LATIN else ch
-            for ch in normalized
-        )
-    if ARABIC_RE.search(normalized):
-        normalized = arabic_to_latin(normalized)
-    return _fold_variants(normalized).replace("ɣ", "gh")
+    return _to_latin_normalized(normalized)
 
 
 def to_tifinagh(text: str, drop_schwa: bool = True) -> str:
     """Convert Latin, Arabic, or mixed Tamazight text into IRCAM Neo-Tifinagh."""
-    normalized = unicodedata.normalize("NFC", text).strip(WHITESPACE)
+    normalized = _nfc(text).strip(WHITESPACE)
     if not normalized:
         return ""
-    if is_tifinagh(normalized) and not ARABIC_RE.search(normalized) and not _has_latin_letter(normalized):
-        return normalized
-    latin = to_latin(normalized)
-    strict = latin_to_tifinagh_strict(latin, drop_schwa=drop_schwa)
-    if strict is not None:
-        return strict
-    lower = latin.lower()
+    if not normalized.isascii():
+        if TIFINAGH_RE.search(normalized) and not ARABIC_RE.search(normalized) and not LATIN_LETTER_RE.search(normalized):
+            return normalized
+    latin = _to_latin_normalized(normalized)
+    return _latin_lower_to_tifinagh(latin.lower(), drop_schwa=drop_schwa)
+
+
+def _latin_segment_to_arabic(segment: str, *, arabizi: bool = False) -> str:
+    w = segment.lower()
     out: list[str] = []
     i = 0
-    while i < len(lower):
-        ch = lower[i]
-        if ch == "e" and drop_schwa:
-            i += 1
-            continue
-        pair = lower[i : i + 2]
-        if pair in LATIN_DIGRAPHS_TO_TIFINAGH:
-            out.append(LATIN_DIGRAPHS_TO_TIFINAGH[pair])
+    n = len(w)
+    while i < n:
+        # Word-initial vowels take an initial alif carrier in Moroccan Arabic orthography.
+        if i == 0:
+            ch0 = w[0]
+            if ch0 == "i":
+                out.append("إ")
+                if n > 1:
+                    out.append("ي")
+                i = 1
+                continue
+            if ch0 in ("u", "o"):
+                out.append("أ")
+                if n > 1:
+                    out.append("و")
+                i = 1
+                continue
+            if ch0 == "a":
+                if n > 1 and w[1] == "a":
+                    out.append("آ")
+                    i = 2
+                else:
+                    out.append("أ")
+                    i = 1
+                continue
+        pair = w[i : i + 2]
+        if pair in LATIN_DIGRAPHS_TO_ARABIC:
+            mapped = LATIN_DIGRAPHS_TO_ARABIC[pair]
             i += 2
-            continue
-        out.append(LATIN_TO_TIFINAGH.get(ch, ch))
-        i += 1
+        else:
+            ch = w[i]
+            if arabizi and ch in ARABIZI_TO_ARABIC:
+                mapped = ARABIZI_TO_ARABIC[ch]
+            else:
+                mapped = LATIN_TO_ARABIC.get(ch, ch)
+            i += 1
+        # Arabic script represents gemination via shadda (usually unwritten), not doubled consonant letters.
+        for mch in mapped:
+            if out and out[-1] == mch and mch not in ("ا", "و", "ي") and _is_arabic_char(mch):
+                continue
+            out.append(mch)
     return "".join(out)
 
 
 def _latin_word_to_arabic(word: str, *, arabizi: bool = False) -> str:
-    normalized = unicodedata.normalize("NFC", word)
-    if not normalized:
+    if not word:
         return ""
-    prefix, core, suffix = _split_edge_punctuation(normalized)
+    prefix, core, suffix = _split_edge_punctuation(word)
     if not core:
-        return normalized
-    w = core.lower()
-    out: list[str] = []
-    i = 0
-    while i < len(w):
-        pair = w[i : i + 2]
-        if pair in LATIN_DIGRAPHS_TO_ARABIC:
-            out.append(LATIN_DIGRAPHS_TO_ARABIC[pair])
-            i += 2
-            continue
-        ch = w[i]
-        # Word-initial vowels take an initial alif carrier in Moroccan Arabic orthography.
-        if i == 0 and ch == "i":
-            out.append("إي" if len(w) > 1 else "إ")
-            i += 1
-            continue
-        if i == 0 and ch in ("u", "o"):
-            out.append("أو" if len(w) > 1 else "أ")
-            i += 1
-            continue
-        if i == 0 and ch == "a":
-            if len(w) > 1 and w[1] == "a":
-                out.append("آ")
-                i += 2
-            else:
-                out.append("أ")
-                i += 1
-            continue
-        if arabizi and ch in ARABIZI_TO_ARABIC:
-            mapped = ARABIZI_TO_ARABIC[ch]
-        else:
-            mapped = LATIN_TO_ARABIC.get(ch, ch)
-        # Arabic script represents gemination via shadda (usually unwritten), not doubled consonant letters.
-        if mapped and out and out[-1] == mapped and mapped not in ("ا", "و", "ي") and "\u0600" <= mapped <= "\u06FF":
-            i += 1
-            continue
-        out.append(mapped)
-        i += 1
-    return prefix + "".join(out) + suffix
+        return word
+    if "-" in core:
+        converted = "".join(
+            part if part.startswith("-") else _latin_segment_to_arabic(part, arabizi=arabizi)
+            for part in _HYPHEN_SPLIT_RE.split(core)
+            if part
+        )
+    else:
+        converted = _latin_segment_to_arabic(core, arabizi=arabizi)
+    return prefix + converted + suffix
 
 
 def to_arabic(text: str, *, arabizi: bool = False) -> str:
     """Convert Latin, Tifinagh, or Arabic Tamazight into Moroccan Arabic script."""
-    normalized = unicodedata.normalize("NFC", text).strip(WHITESPACE)
+    normalized = _nfc(text).strip(WHITESPACE)
     if not normalized:
         return ""
-    if ARABIC_RE.search(normalized) and not is_tifinagh(normalized) and not _has_latin_letter(normalized):
-        return normalized
-    latin = to_latin(normalized)
-    parts = re.split(rf"([{WHITESPACE}]+)", latin)
+    if not normalized.isascii():
+        if ARABIC_RE.search(normalized) and not TIFINAGH_RE.search(normalized) and not LATIN_LETTER_RE.search(normalized):
+            return normalized
+    latin = _to_latin_normalized(normalized)
+    parts = _WHITESPACE_SPLIT_RE.split(latin)
     return "".join(
         part if not part.strip(WHITESPACE) else _latin_word_to_arabic(part, arabizi=arabizi)
         for part in parts

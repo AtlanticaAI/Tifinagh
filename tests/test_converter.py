@@ -188,6 +188,81 @@ class TifinaghConverterTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(buf.getvalue().strip(), "tamazight")
 
+    def test_annotate_tifinagh_crlf_lf_and_nbsp(self):
+        self.assertEqual(
+            annotate_tifinagh("ⴰⵎⴰⵏ\u00a0ⴰⵖⵔⵓⵎ"),
+            "ⴰⵎⴰⵏ\u00a0ⴰⵖⵔⵓⵎ [aman\u00a0aghrum]",
+        )
+        self.assertEqual(
+            annotate_tifinagh("ⴰⵎⴰⵏ\r\nⴰⵖⵔⵓⵎ"),
+            "ⴰⵎⴰⵏ [aman]\r\nⴰⵖⵔⵓⵎ [aghrum]",
+        )
+        self.assertEqual(
+            annotate_tifinagh("ⴰⵎⴰⵏ\nⴰⵖⵔⵓⵎ"),
+            "ⴰⵎⴰⵏ [aman]\nⴰⵖⵔⵓⵎ [aghrum]",
+        )
+        self.assertEqual(tifinagh_to_latin_strict("ⴰⵎⴰⵏ\r\nⴰⵖⵔⵓⵎ"), "aman\r\naɣrum")
+        self.assertEqual(tifinagh_to_latin_strict("ⴰⵎⴰⵏ\u00a0ⴰⵖⵔⵓⵎ"), "aman\u00a0aɣrum")
+
+    def test_moroccan_gaf_and_arabic_supplement(self):
+        self.assertEqual(detect_script("ݣ"), "arabic")
+        self.assertEqual(detect_script("ڭ"), "arabic")
+        self.assertEqual(detect_script("\u0750"), "arabic")
+        self.assertEqual(script_ratios("ݣ"), (0.0, 0.0, 1.0))
+        self.assertEqual(script_ratios("أڭادير أݣادير"), (0.0, 0.0, 1.0))
+        self.assertEqual(to_latin("أڭادير أݣادير تݣيت"), "agadir agadir tgit")
+        self.assertEqual(to_tifinagh("أڭادير أݣادير تݣيت"), "ⴰⴳⴰⴷⵉⵔ ⴰⴳⴰⴷⵉⵔ ⵜⴳⵉⵜ")
+        self.assertEqual(to_arabic("أڭادير أݣادير تݣيت"), "أڭادير أݣادير تݣيت")
+
+    def test_to_arabic_digraph_gemination_and_hyphenated_initial_alif(self):
+        self.assertEqual(to_arabic("akkʷ"), "أكو")
+        self.assertEqual(to_arabic("aggʷa"), "أگوا")
+        self.assertEqual(to_arabic("ghgh khkh chch shsh djdj"), "غ خ ش ش ج")
+        self.assertEqual(to_arabic("tts ddz"), "تس دز")
+        self.assertEqual(
+            to_arabic("n-aman d-imazighen g-ul a-tgit i-waman b-aaman"),
+            "ن-أمان د-إيمازيغن گ-أول أ-تگيت إ-وامان ب-آمان",
+        )
+        self.assertEqual(to_arabic("l-išhar"), "ل-إيشهار")
+        self.assertEqual(to_arabic("n--aman"), "ن--أمان")
+
+    def test_bmp_is_latin_letter_zero_divergences_with_js(self):
+        import re
+        import shutil
+        import subprocess
+        from atlantica_tifinagh.converter import _is_latin_letter
+        from atlantica_tifinagh.tables import LATIN_LETTER_RE
+
+        js_src = (Path(__file__).parent.parent / "js" / "src" / "index.mjs").read_text(encoding="utf-8")
+        m = re.search(r"const LATIN_LETTER_RE =\s*/([^/]+)/;", js_src)
+        self.assertIsNotNone(m, "LATIN_LETTER_RE not found in js/src/index.mjs")
+        self.assertEqual(LATIN_LETTER_RE.pattern, m.group(1))
+
+        py_bmp = [cp for cp in range(0x10000) if _is_latin_letter(chr(cp))]
+        self.assertEqual(len(py_bmp), 1361)
+
+        if shutil.which("node"):
+            js_script = (
+                'import { scriptRatios } from "./js/src/index.mjs";'
+                "const out = [];"
+                "for (let cp = 0; cp < 0x10000; cp++) {"
+                "  if (cp >= 0xD800 && cp <= 0xDFFF) continue;"
+                "  if (scriptRatios(String.fromCharCode(cp)).latin > 0) out.push(cp);"
+                "}"
+                "console.log(JSON.stringify(out));"
+            )
+            raw = subprocess.check_output(
+                ["node", "--input-type=module", "-e", js_script],
+                cwd=Path(__file__).parent.parent,
+                text=True,
+            )
+            js_bmp = json.loads(raw)
+            self.assertEqual(py_bmp, js_bmp)
+
+    def test_py_typed_marker_exists(self):
+        marker = Path(__file__).parent.parent / "atlantica_tifinagh" / "py.typed"
+        self.assertTrue(marker.is_file())
+
 
 if __name__ == "__main__":
     unittest.main()
