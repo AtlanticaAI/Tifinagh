@@ -122,4 +122,4 @@ cd js && npm test
 
 ## License
 
-Apache License 2.0. Copyright 2026 Atlantica.
+Apache License 2.0. Copyright 2027 Atlantica.
